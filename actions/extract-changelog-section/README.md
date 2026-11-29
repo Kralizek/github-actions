@@ -17,6 +17,7 @@ Requires `bash` and `awk`; no checkout options beyond the changelog file are nee
 | `fallback-versions` | No | `''` | Newline-separated headings tried in order when the `version` section is missing or empty, for example `1.2.0` and `Unreleased`. |
 | `changelog-file` | No | `CHANGELOG.md` | Path to the changelog. |
 | `required` | No | `true` | Fail when no non-empty section is found. With `false`, the action succeeds and reports `found=false`. |
+| `title` | No | `''` | Single Markdown line written above the extracted notes, for example `## Changelog`. See [Release notes headings](#release-notes-headings). |
 | `output-file` | No | `$RUNNER_TEMP/changelog-section.md` | Where the extracted notes are written. |
 | `summary` | No | `true` | Also write the extracted notes to the job summary, so dry runs show the notes a release would use. |
 
@@ -97,6 +98,25 @@ Matching rules:
 - Surrounding blank lines are removed. A section containing only whitespace counts as
   empty.
 
+## Release notes headings
+
+Keep a Changelog sections use `###` subsections (`### Added`, `### Fixed`), while
+GitHub's generated release notes start with `## What's Changed`. When both are combined
+in one release body, set `title: '## Changelog'` so the two parts sit at the same
+heading level:
+
+```markdown
+## Changelog
+
+### Added
+
+- New feature.
+
+## What's Changed
+
+* Add new feature by @octocat in #12
+```
+
 ## Example
 
 Require the stable release's section, and fall back to the base version or `Unreleased`
@@ -116,6 +136,7 @@ for prereleases:
       ${{ steps.version.outputs.prerelease == 'true' && steps.version.outputs.base-version || '' }}
       ${{ steps.version.outputs.prerelease == 'true' && 'Unreleased' || '' }}
     required: ${{ steps.version.outputs.prerelease != 'true' }}
+    title: '## Changelog'
 
 - uses: Kralizek/github-actions/actions/ensure-github-release@v0.7
   with:

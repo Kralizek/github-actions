@@ -13,6 +13,11 @@ for flag in "$required" "$summary"; do
     exit 1
   fi
 done
+title="${CHANGELOG_TITLE:-}"
+if [[ "$title" == *$'\n'* ]]; then
+  echo "::error::title must be a single line" >&2
+  exit 1
+fi
 if [[ ! -f "$changelog_file" ]]; then
   echo "::error::Changelog file does not exist: $changelog_file" >&2
   exit 1
@@ -120,6 +125,10 @@ printf '%s\n' "$notes" > "$output_file"
 definitions=$(referenced_link_definitions "$output_file")
 if [[ -n "$definitions" ]]; then
   printf '\n%s\n' "$definitions" >> "$output_file"
+fi
+if [[ -n "$title" ]]; then
+  body=$(cat "$output_file")
+  printf '%s\n\n%s\n' "$title" "$body" > "$output_file"
 fi
 echo "Extracted the '$heading' section of $changelog_file to $output_file."
 

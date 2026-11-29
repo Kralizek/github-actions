@@ -61,7 +61,7 @@ run_case() {
 
 reset_inputs() {
   export CHANGELOG_VERSION='' CHANGELOG_FALLBACKS='' CHANGELOG_REQUIRED=true
-  export CHANGELOG_OUTPUT_FILE="$work/notes.md" CHANGELOG_SUMMARY=true
+  export CHANGELOG_OUTPUT_FILE="$work/notes.md" CHANGELOG_SUMMARY=true CHANGELOG_TITLE=''
   rm -f "$work/notes.md"
 }
 
@@ -304,6 +304,25 @@ reset_inputs
 export CHANGELOG_VERSION=1.0.0
 run_case >/dev/null
 test "$(cat "$work/notes.md")" = $'### Added\n\n- Initial release.'
+export CHANGELOG_FILE="$work/CHANGELOG.md"
+
+echo "Writes the title above the notes and link definitions"
+reset_inputs
+export CHANGELOG_FILE="$work/KEEPACHANGELOG.md" CHANGELOG_VERSION=Unreleased CHANGELOG_TITLE='## Changelog'
+run_case >/dev/null
+test "$(cat "$work/notes.md")" = $'## Changelog\n\n### Added\n\n- Upcoming change ([#20]).\n\n[#20]: https://example.invalid/issues/20'
+grep -qx '## Changelog' "$GITHUB_STEP_SUMMARY"
+
+echo "Does not write the title when no section is found"
+reset_inputs
+export CHANGELOG_VERSION=9.9.9 CHANGELOG_REQUIRED=false CHANGELOG_TITLE='## Changelog'
+run_case >/dev/null
+test ! -e "$work/notes.md"
+
+echo "Rejects a multi-line title"
+reset_inputs
+export CHANGELOG_VERSION=1.1.0 CHANGELOG_TITLE=$'## Changelog\nextra'
+expect_failure 'multi-line title'
 export CHANGELOG_FILE="$work/CHANGELOG.md"
 
 echo "extract-changelog-section tests passed"
