@@ -26,16 +26,21 @@ fi
 # Prints the body of the "## <heading>" section: everything up to the next level-1
 # or level-2 heading outside a code fence, without surrounding blank lines or a
 # trailing block of Markdown link reference definitions.
+#
+# Headings are compared on their first word, case-insensitively, ignoring Keep a
+# Changelog brackets, a "v" prefix and anything after the version (a date, "[YANKED]"):
+# "## [1.2.0] - 2026-11-29", "## 1.2.0", "## v1.2.0" and "## [Unreleased]" all match.
 extract_section() {
   TARGET="$1" awk '
     function normalize(text) {
+      text = tolower(text)
       sub(/^##[ \t]+/, "", text)
       sub(/^\[/, "", text)
-      sub(/[] \t].*$/, "", text)
-      sub(/^[vV]/, "", text)
+      sub(/[] \t(].*$/, "", text)
+      sub(/^v/, "", text)
       return text
     }
-    BEGIN { target = ENVIRON["TARGET"]; sub(/^[vV]/, "", target); in_section = 0; fence = 0 }
+    BEGIN { target = tolower(ENVIRON["TARGET"]); sub(/^v/, "", target); in_section = 0; fence = 0 }
     { sub(/\r$/, "") }
     /^(```|~~~)/ { if (in_section) print; fence = !fence; next }
     !fence && /^##?([ \t]|$)/ {
@@ -54,6 +59,27 @@ extract_section() {
       for (i = first; i <= last; i++) print lines[i]
     }
   '
+}
+
+# Prints the link reference definitions ("[label]: url") from the changelog whose
+# label is used by the extracted notes, such as the "[#123]" or "[1.2.0]" links of a
+# Keep a Changelog file, so reference-style links keep working outside the file.
+referenced_link_definitions() {
+  awk '
+    FNR == NR { notes = notes tolower($0) "\n"; have[$0] = 1; next }
+    { sub(/\r$/, "") }
+    /^(```|~~~)/ { fence = !fence; next }
+    fence { next }
+    /^ ? ? ?\[[^]]+\]:/ {
+      label = $0
+      sub(/^ *\[/, "", label)
+      sub(/\]:.*$/, "", label)
+      label = tolower(label)
+      if (label in seen) next
+      seen[label] = 1
+      if (index(notes, "[" label "]") && !($0 in have)) print
+    }
+  ' "$1" "$changelog_file"
 }
 
 candidates=("$CHANGELOG_VERSION")
@@ -91,6 +117,10 @@ fi
 
 mkdir -p "$(dirname "$output_file")"
 printf '%s\n' "$notes" > "$output_file"
+definitions=$(referenced_link_definitions "$output_file")
+if [[ -n "$definitions" ]]; then
+  printf '\n%s\n' "$definitions" >> "$output_file"
+fi
 echo "Extracted the '$heading' section of $changelog_file to $output_file."
 
 if [[ "$summary" == true && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then

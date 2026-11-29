@@ -22,7 +22,7 @@ The goal of this repository is to centralize automation that is genuinely common
 | [.NET build and test](actions/dotnet-build/README.md) | Opinionated checkout, SDK setup, restore, format, build, and test primitive for .NET repositories. |
 | [Validate GitHub release](actions/validate-release/README.md) | Strictly validates a SemVer release tag, its target commit, and the GitHub prerelease flag. |
 | [Ensure GitHub release](actions/ensure-github-release/README.md) | Creates or safely reuses a release for an exact tag and commit, with optional prerelease and draft creation and explicit notes combined with generated notes. |
-| [Extract changelog section](actions/extract-changelog-section/README.md) | Extracts a version's section from a Markdown changelog for use as release notes, with ordered fallbacks. |
+| [Extract changelog section](actions/extract-changelog-section/README.md) | Extracts a version's section from a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)-style Markdown changelog for use as release notes, with ordered fallbacks. |
 | [Publish to CurseForge](actions/curseforge-publish/README.md) | Resolves exact game-version names/types and uploads prebuilt artifacts through the CurseForge upload API. |
 
 ## Reusable workflows

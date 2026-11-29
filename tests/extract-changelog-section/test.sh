@@ -186,4 +186,124 @@ reset_inputs
 export CHANGELOG_VERSION=1.2.0 CHANGELOG_SUMMARY=maybe
 expect_failure 'invalid summary'
 
+echo "Supports Keep a Changelog 1.1.0 files"
+cat > "$work/KEEPACHANGELOG.md" <<'MD'
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Upcoming change ([#20]).
+
+## [1.1.0] - 2026-11-29
+
+### Added
+
+- New feature ([#12]).
+
+### Changed
+
+- Behaviour change, see the [migration guide][migration].
+
+### Deprecated
+
+- Old option.
+
+### Removed
+
+- Legacy API.
+
+### Fixed
+
+- Crash on startup ([#10], [#11]).
+
+### Security
+
+- Patched dependency.
+
+## [1.0.1] - 2026-06-01 [YANKED]
+
+### Fixed
+
+- Broken fix.
+
+## [1.0.0](https://example.invalid/releases/v1.0.0) (2026-01-01)
+
+### Added
+
+- Initial release.
+
+[unreleased]: https://example.invalid/compare/v1.1.0...HEAD
+[1.1.0]: https://example.invalid/compare/v1.0.1...v1.1.0
+[1.0.1]: https://example.invalid/compare/v1.0.0...v1.0.1
+[#10]: https://example.invalid/issues/10
+[#11]: https://example.invalid/issues/11
+[#12]: https://example.invalid/issues/12
+[#20]: https://example.invalid/issues/20
+[Migration]: https://example.invalid/docs/migration
+MD
+export CHANGELOG_FILE="$work/KEEPACHANGELOG.md"
+
+reset_inputs
+export CHANGELOG_VERSION=1.1.0
+run_case >/dev/null
+cat > "$work/expected" <<'MD'
+### Added
+
+- New feature ([#12]).
+
+### Changed
+
+- Behaviour change, see the [migration guide][migration].
+
+### Deprecated
+
+- Old option.
+
+### Removed
+
+- Legacy API.
+
+### Fixed
+
+- Crash on startup ([#10], [#11]).
+
+### Security
+
+- Patched dependency.
+
+[#10]: https://example.invalid/issues/10
+[#11]: https://example.invalid/issues/11
+[#12]: https://example.invalid/issues/12
+[Migration]: https://example.invalid/docs/migration
+MD
+diff -u "$work/expected" "$work/notes.md"
+
+echo "Matches [Unreleased] case-insensitively"
+for heading in Unreleased unreleased UNRELEASED; do
+  reset_inputs
+  export CHANGELOG_VERSION="$heading"
+  run_case >/dev/null
+  test "$(cat "$work/notes.md")" = $'### Added\n\n- Upcoming change ([#20]).\n\n[#20]: https://example.invalid/issues/20'
+done
+
+echo "Matches yanked releases"
+reset_inputs
+export CHANGELOG_VERSION=1.0.1
+run_case >/dev/null
+test "$(cat "$work/notes.md")" = $'### Fixed\n\n- Broken fix.'
+
+echo "Matches linked headings with a parenthesised date"
+reset_inputs
+export CHANGELOG_VERSION=1.0.0
+run_case >/dev/null
+test "$(cat "$work/notes.md")" = $'### Added\n\n- Initial release.'
+export CHANGELOG_FILE="$work/CHANGELOG.md"
+
 echo "extract-changelog-section tests passed"
