@@ -52,7 +52,7 @@ chmod +x "$work/bin/gh"
 export PATH="$work/bin:$PATH"
 export GH_TOKEN=fake RELEASE_REPOSITORY=example/repo RELEASE_TAG=v0.1.0
 export RELEASE_TARGET="$head_sha" RELEASE_TITLE=v0.1.0 RELEASE_PRERELEASE=false RELEASE_DRAFT=false
-export NOTES_START_TAG='' RELEASE_BODY='' RELEASE_BODY_FILE='' MOCK_EVENTS="$work/events" MOCK_ARGS="$work/args"
+export NOTES_START_TAG='' GENERATE_NOTES=auto RELEASE_BODY='' RELEASE_BODY_FILE='' MOCK_EVENTS="$work/events" MOCK_ARGS="$work/args"
 
 run_case() {
   export GITHUB_OUTPUT="$work/output"
@@ -142,5 +142,55 @@ if run_case >/dev/null 2>&1; then echo 'Expected notes baseline conflict to fail
 echo "Reject nonexistent notes file"
 export RELEASE_BODY='' NOTES_START_TAG='' RELEASE_BODY_FILE="$work/missing.md"
 if run_case >/dev/null 2>&1; then echo 'Expected missing notes file to fail' >&2; exit 1; fi
+
+reset_release() {
+  git tag -d v0.1.0 >/dev/null 2>&1 || true
+  git push -q origin :refs/tags/v0.1.0 2>/dev/null || true
+  export MOCK_API_MODE=missing
+}
+
+echo "Combines explicit notes file with generated notes and baseline"
+reset_release
+export RELEASE_BODY='' RELEASE_BODY_FILE="$work/notes.md" NOTES_START_TAG='v0.0.1' GENERATE_NOTES=true
+run_case
+grep -qx -- '--notes-file' "$MOCK_ARGS"
+grep -qx -- '--generate-notes' "$MOCK_ARGS"
+grep -qx -- '--notes-start-tag' "$MOCK_ARGS"
+grep -Fxq -- 'v0.0.1' "$MOCK_ARGS"
+
+echo "Combines explicit body with generated notes"
+reset_release
+export RELEASE_BODY='Body notes' RELEASE_BODY_FILE='' NOTES_START_TAG='' GENERATE_NOTES=true
+run_case
+grep -qx -- '--notes' "$MOCK_ARGS"
+grep -qx -- '--generate-notes' "$MOCK_ARGS"
+
+echo "Generates notes when true is used without explicit notes"
+reset_release
+export RELEASE_BODY='' RELEASE_BODY_FILE='' GENERATE_NOTES=true
+run_case
+grep -qx -- '--generate-notes' "$MOCK_ARGS"
+if grep -qx -- '--notes' "$MOCK_ARGS" || grep -qx -- '--notes-file' "$MOCK_ARGS"; then exit 1; fi
+
+echo "Uses only explicit notes when generate-notes is false"
+reset_release
+export RELEASE_BODY='Body notes' GENERATE_NOTES=false
+run_case
+grep -qx -- '--notes' "$MOCK_ARGS"
+if grep -qx -- '--generate-notes' "$MOCK_ARGS"; then exit 1; fi
+
+echo "Rejects generate-notes false without explicit notes"
+reset_release
+export RELEASE_BODY='' GENERATE_NOTES=false
+if run_case >/dev/null 2>&1; then echo 'Expected false without notes to fail' >&2; exit 1; fi
+
+echo "Rejects notes baseline when generate-notes is false"
+export RELEASE_BODY='Body notes' NOTES_START_TAG='v0.0.1' GENERATE_NOTES=false
+if run_case >/dev/null 2>&1; then echo 'Expected baseline without generated notes to fail' >&2; exit 1; fi
+
+echo "Rejects invalid generate-notes value"
+export RELEASE_BODY='' NOTES_START_TAG='' GENERATE_NOTES=sometimes
+if run_case >/dev/null 2>&1; then echo 'Expected invalid generate-notes to fail' >&2; exit 1; fi
+export GENERATE_NOTES=auto
 
 echo "ensure-github-release tests passed"

@@ -11,8 +11,25 @@ if [[ -n "${RELEASE_BODY:-}" && -n "${RELEASE_BODY_FILE:-}" ]]; then
   echo "::error::body and body-file are mutually exclusive" >&2
   exit 1
 fi
-if [[ -n "${NOTES_START_TAG:-}" && ( -n "${RELEASE_BODY:-}" || -n "${RELEASE_BODY_FILE:-}" ) ]]; then
-  echo "::error::release-notes-start-tag cannot be combined with explicit notes" >&2
+has_body=false
+if [[ -n "${RELEASE_BODY:-}" || -n "${RELEASE_BODY_FILE:-}" ]]; then has_body=true; fi
+
+case "${GENERATE_NOTES:-auto}" in
+  auto) if [[ "$has_body" == true ]]; then generate_notes=false; else generate_notes=true; fi ;;
+  true) generate_notes=true ;;
+  false)
+    if [[ "$has_body" != true ]]; then
+      echo "::error::generate-notes 'false' requires body or body-file" >&2
+      exit 1
+    fi
+    generate_notes=false ;;
+  *)
+    echo "::error::generate-notes must be auto, true or false" >&2
+    exit 1 ;;
+esac
+
+if [[ -n "${NOTES_START_TAG:-}" && "$generate_notes" != true ]]; then
+  echo "::error::release-notes-start-tag requires generated notes; set generate-notes to 'true' to combine it with explicit notes" >&2
   exit 1
 fi
 if [[ -n "${RELEASE_BODY_FILE:-}" && ! -f "$RELEASE_BODY_FILE" ]]; then
@@ -69,11 +86,13 @@ if [[ -z "$release_json" ]]; then
   # tag is safe because its target was validated above.
   args=(release create "$RELEASE_TAG" --repo "$RELEASE_REPOSITORY"
     --target "$RELEASE_TARGET" --title "${RELEASE_TITLE:-$RELEASE_TAG}")
+  # Explicit notes are prepended to generated notes by gh when both are requested.
   if [[ -n "${RELEASE_BODY:-}" ]]; then
     args+=(--notes "$RELEASE_BODY")
   elif [[ -n "${RELEASE_BODY_FILE:-}" ]]; then
     args+=(--notes-file "$RELEASE_BODY_FILE")
-  else
+  fi
+  if [[ "$generate_notes" == true ]]; then
     args+=(--generate-notes)
     if [[ -n "${NOTES_START_TAG:-}" ]]; then args+=(--notes-start-tag "$NOTES_START_TAG"); fi
   fi

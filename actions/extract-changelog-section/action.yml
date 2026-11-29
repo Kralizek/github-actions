@@ -1,0 +1,53 @@
+name: Extract changelog section
+description: Extract the release notes for a version from a Markdown changelog.
+
+inputs:
+  version:
+    description: Version whose section is extracted, for example 1.2.0 (matches "## 1.2.0", "## [1.2.0] - 2026-01-01" or "## v1.2.0")
+    required: true
+  fallback-versions:
+    description: Optional newline-separated headings tried in order when the version section is missing or empty, for example "1.2.0" and "Unreleased"
+    required: false
+    default: ''
+  changelog-file:
+    description: Path to the Markdown changelog
+    required: false
+    default: CHANGELOG.md
+  required:
+    description: Whether to fail when no non-empty section is found (true or false)
+    required: false
+    default: 'true'
+  output-file:
+    description: Path the extracted notes are written to; defaults to a file under RUNNER_TEMP
+    required: false
+    default: ''
+  summary:
+    description: Whether to write the extracted notes to the job summary (true or false)
+    required: false
+    default: 'true'
+
+outputs:
+  found:
+    description: Whether a non-empty section was found
+    value: ${{ steps.extract.outputs.found }}
+  heading:
+    description: The version or heading whose section was extracted, or empty when none was found
+    value: ${{ steps.extract.outputs.heading }}
+  notes-file:
+    description: Path to the extracted notes, or empty when none was found
+    value: ${{ steps.extract.outputs.notes-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Extract changelog section
+      id: extract
+      shell: bash
+      env:
+        CHANGELOG_VERSION: ${{ inputs.version }}
+        CHANGELOG_FALLBACKS: ${{ inputs.fallback-versions }}
+        CHANGELOG_FILE: ${{ inputs.changelog-file }}
+        CHANGELOG_REQUIRED: ${{ inputs.required }}
+        CHANGELOG_OUTPUT_FILE: ${{ inputs.output-file }}
+        CHANGELOG_SUMMARY: ${{ inputs.summary }}
+      run: bash "${{ github.action_path }}/extract.sh"

@@ -22,9 +22,13 @@ inputs:
     required: false
     default: 'false'
   release-notes-start-tag:
-    description: Tag from which generated release notes begin
+    description: Tag from which generated release notes begin; requires generated notes
     required: false
     default: ''
+  generate-notes:
+    description: "Whether to generate release notes: auto (only without body/body-file), true (also below explicit notes), or false (explicit notes only)"
+    required: false
+    default: auto
   body:
     description: Optional Markdown release notes, mutually exclusive with body-file
     required: false
@@ -66,6 +70,7 @@ runs:
         RELEASE_PRERELEASE: ${{ inputs.prerelease }}
         RELEASE_DRAFT: ${{ inputs.draft }}
         NOTES_START_TAG: ${{ inputs.release-notes-start-tag }}
+        GENERATE_NOTES: ${{ inputs.generate-notes }}
         RELEASE_BODY: ${{ inputs.body }}
         RELEASE_BODY_FILE: ${{ inputs.body-file }}
         RELEASE_REPOSITORY: ${{ inputs.repository }}
