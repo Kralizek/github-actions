@@ -32,9 +32,28 @@ The action reference is illustrative; use a published version or commit SHA.
 ## Release notes
 
 By default, the action generates release notes. Supply `body` for Markdown text or
-`body-file` for a path to an existing Markdown file. These inputs are mutually
-exclusive and cannot be combined with `release-notes-start-tag`, which applies
-only when generating notes. Existing releases retain their current notes.
+`body-file` for a path to an existing Markdown file; these two inputs are mutually
+exclusive. Existing releases retain their current notes.
+
+`generate-notes` controls whether GitHub's generated notes are included:
+
+| Value | Behavior |
+|---|---|
+| `auto` (default) | Generate notes only when neither `body` nor `body-file` is supplied. |
+| `true` | Always generate notes. Explicit notes, when supplied, are placed above the generated notes. |
+| `false` | Use only the explicit notes; `body` or `body-file` is required. |
+
+`release-notes-start-tag` sets the baseline of generated notes and is rejected when
+notes are not generated.
+
+```yaml
+- uses: Kralizek/github-actions/actions/ensure-github-release@v0.7
+  with:
+    tag: v1.2.3
+    body-file: ${{ runner.temp }}/release-notes.md
+    generate-notes: 'true'
+    release-notes-start-tag: v1.2.2
+```
 
 ## Behavior
 

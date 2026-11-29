@@ -21,7 +21,8 @@ The goal of this repository is to centralize automation that is genuinely common
 | [Calculate next release](actions/calculate-next-release/README.md) | Calculates repository release identifiers with an extensible periodic format grammar, implemented as a direct Deno TypeScript action. |
 | [.NET build and test](actions/dotnet-build/README.md) | Opinionated checkout, SDK setup, restore, format, build, and test primitive for .NET repositories. |
 | [Validate GitHub release](actions/validate-release/README.md) | Strictly validates a SemVer release tag, its target commit, and the GitHub prerelease flag. |
-| [Ensure GitHub release](actions/ensure-github-release/README.md) | Creates or safely reuses a release for an exact tag and commit, with optional prerelease and draft creation. |
+| [Ensure GitHub release](actions/ensure-github-release/README.md) | Creates or safely reuses a release for an exact tag and commit, with optional prerelease and draft creation and explicit notes combined with generated notes. |
+| [Extract changelog section](actions/extract-changelog-section/README.md) | Extracts a version's section from a Markdown changelog for use as release notes, with ordered fallbacks. |
 | [Publish to CurseForge](actions/curseforge-publish/README.md) | Resolves exact game-version names/types and uploads prebuilt artifacts through the CurseForge upload API. |
 
 ## Reusable workflows
@@ -42,7 +43,8 @@ The first candidates are the patterns repeated across the .NET OSS repositories:
 - stable and channel-based prerelease version calculation;
 - repository release identifier calculation;
 - Semantic Versioning / GitHub release metadata validation;
-- idempotent creation or reuse of GitHub releases, including draft-first publishing.
+- idempotent creation or reuse of GitHub releases, including draft-first publishing;
+- release notes taken from a Markdown changelog.
 
 Release publishing is intentionally being extracted incrementally: KLT, SMCP, OCP, and MinimalOpenAPI currently have similar but not identical NuGet publishing policies.
 
@@ -55,6 +57,7 @@ actions/
   dotnet-build/           # Shared .NET restore/format/build/test primitive
   validate-release/       # Validate SemVer tag and GitHub release metadata
   ensure-github-release/   # Create or reuse published/draft GitHub releases
+  extract-changelog-section/ # Extract a version's changelog notes for a release
   curseforge-publish/      # Publish existing artifacts with discovered game-version IDs
 tests/
   run.sh                   # Discover and run Bash test suites
